@@ -1,6 +1,5 @@
 import axios from 'axios';
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4002/api/v1';
+import { API_BASE } from './apiBase.js';
 
 // Completely separate storage keys from Business ERP (eb_access_token)
 export const PRO_TOKEN_KEY = 'eb_pro_access_token';

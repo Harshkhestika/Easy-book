@@ -1,6 +1,6 @@
 import axios from 'axios';
-
-export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4002/api/v1';
+import { API_BASE } from '../../../services/apiBase.js';
+export { API_BASE };
 
 export const SA_TOKEN_KEY = 'bm_sa_access_token';
 export const SA_REFRESH_KEY = 'bm_sa_refresh_token';

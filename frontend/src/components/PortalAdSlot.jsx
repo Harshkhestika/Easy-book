@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ExternalLink, Megaphone, Sparkles, X } from 'lucide-react';
+import { API_BASE } from '../services/apiBase.js';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4002/api/v1';
 const SERVER_ROOT = API_BASE.replace(/\/api\/v1\/?$/, '');
 
 export function resolveMediaSrc(url) {

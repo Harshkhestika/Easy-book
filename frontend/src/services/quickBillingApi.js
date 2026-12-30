@@ -1,6 +1,6 @@
 import axios from 'axios';
-
-export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4002/api/v1';
+import { API_BASE } from './apiBase.js';
+export { API_BASE };
 
 export const QB_TOKEN_KEY = 'eb_qb_access_token';
 export const QB_REFRESH_KEY = 'eb_qb_refresh_token';

@@ -50,10 +50,30 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
 export function createApp() {
   const app = express();
+  app.set('trust proxy', 1);
+
+  const configuredOrigins = String(env.clientUrl || '')
+    .split(',')
+    .map((u) => u.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  const allowedOrigins = new Set([
+    ...configuredOrigins,
+    'http://localhost:5173',
+    'http://localhost:5175'
+  ]);
+  const hasExplicitProdClientUrl = Boolean(process.env.CLIENT_URL && !/^http:\/\/localhost/i.test(process.env.CLIENT_URL));
 
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(cors({
-    origin: [env.clientUrl, 'http://localhost:5173', 'http://localhost:5175'],
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      const norm = origin.replace(/\/+$/, '');
+      if (allowedOrigins.has(norm)) return callback(null, true);
+      if (!hasExplicitProdClientUrl && /^https:\/\/[a-z0-9-]+\.netlify\.app$/i.test(norm)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
     credentials: true
   }));
   app.use(express.json({ limit: '2mb' }));
@@ -61,54 +81,71 @@ export function createApp() {
 
   app.use('/uploads', express.static(path.resolve(process.cwd(), env.uploadDir)));
 
-  app.use('/api/v1', healthRoutes);
-  app.use('/api/v1/auth', portalGateMiddleware('WAREHOUSE_ERP'), authRoutes);
-  app.use('/api/v1/company', companyRoutes);
-  app.use('/api/v1/branches', branchesRoutes);
-  app.use('/api/v1/staff', staffRoutes);
-  app.use('/api/v1/roles', rolesRoutes);
-  app.use('/api/v1/analytics', analyticsRoutes);
-  app.use('/api/v1/products', productsRoutes);
-  app.use('/api/v1/inventory', inventoryRoutes);
-  app.use('/api/v1/billing', billingRoutes);
-  app.use('/api/v1/purchases', purchasesRoutes);
-  app.use('/api/v1/transfers', transfersRoutes);
-  app.use('/api/v1/accounting', accountingRoutes);
-  app.use('/api/v1/expenses', expensesRoutes);
-  app.use('/api/v1/reports', reportsRoutes);
-  app.use('/api/v1/monitoring', monitoringRoutes);
-  app.use('/api/v1/warehouse', warehouseRoutes);
-  app.use('/api/v1/hr', hrRoutes);
-  app.use('/api/v1/manufacturing', manufacturingRoutes);
+  app.get('/', (_req, res) => {
+    res.json({
+      status: 'ok',
+      service: 'BillMaster API',
+      apiBase: '/api/v1',
+      health: '/api/v1/health',
+      docs: '/api/v1/docs'
+    });
+  });
 
-  // BillMaster Professional — Isolated Audit, CA Firm & Client Management Portal
-  app.use('/api/v1/pro', portalGateMiddleware('CA_AUDIT'), proAuthRoutes);
-  app.use('/api/v1/pro', portalGateMiddleware('CA_AUDIT'), proTeamRoutes);
-  app.use('/api/v1/pro', portalGateMiddleware('CA_AUDIT'), proDashboardRoutes);
-  app.use('/api/v1/pro', portalGateMiddleware('CA_AUDIT'), proClientsRoutes);
-  app.use('/api/v1/pro', portalGateMiddleware('CA_AUDIT'), proDocumentsRoutes);
-  app.use('/api/v1/pro', portalGateMiddleware('CA_AUDIT'), proAuditsRoutes);
-  app.use('/api/v1/pro', portalGateMiddleware('CA_AUDIT'), proFinanceTaxRoutes);
-  app.use('/api/v1/pro', portalGateMiddleware('CA_AUDIT'), proReportsRoutes);
-  app.use('/api/v1/pro', portalGateMiddleware('CA_AUDIT'), proFeesPortalRouter);
+  // Mount routes under /api/v1 (canonical), /api, and root '' so both /api/v1/pro/auth/login and /pro/auth/login work cleanly
+  const mountRoutes = (prefix) => {
+    app.use(`${prefix}`, healthRoutes);
+    app.use(`${prefix}/auth`, portalGateMiddleware('WAREHOUSE_ERP'), authRoutes);
+    app.use(`${prefix}/company`, companyRoutes);
+    app.use(`${prefix}/branches`, branchesRoutes);
+    app.use(`${prefix}/staff`, staffRoutes);
+    app.use(`${prefix}/roles`, rolesRoutes);
+    app.use(`${prefix}/analytics`, analyticsRoutes);
+    app.use(`${prefix}/products`, productsRoutes);
+    app.use(`${prefix}/inventory`, inventoryRoutes);
+    app.use(`${prefix}/billing`, billingRoutes);
+    app.use(`${prefix}/purchases`, purchasesRoutes);
+    app.use(`${prefix}/transfers`, transfersRoutes);
+    app.use(`${prefix}/accounting`, accountingRoutes);
+    app.use(`${prefix}/expenses`, expensesRoutes);
+    app.use(`${prefix}/reports`, reportsRoutes);
+    app.use(`${prefix}/monitoring`, monitoringRoutes);
+    app.use(`${prefix}/warehouse`, warehouseRoutes);
+    app.use(`${prefix}/hr`, hrRoutes);
+    app.use(`${prefix}/manufacturing`, manufacturingRoutes);
 
-  // Independent Read-Only Client Portal
-  app.use('/api/v1/client-portal', portalGateMiddleware('CA_AUDIT'), clientPortalRouter);
+    // BillMaster Professional — Isolated Audit, CA Firm & Client Management Portal
+    app.use(`${prefix}/pro`, portalGateMiddleware('CA_AUDIT'), proAuthRoutes);
+    app.use(`${prefix}/pro`, portalGateMiddleware('CA_AUDIT'), proTeamRoutes);
+    app.use(`${prefix}/pro`, portalGateMiddleware('CA_AUDIT'), proDashboardRoutes);
+    app.use(`${prefix}/pro`, portalGateMiddleware('CA_AUDIT'), proClientsRoutes);
+    app.use(`${prefix}/pro`, portalGateMiddleware('CA_AUDIT'), proDocumentsRoutes);
+    app.use(`${prefix}/pro`, portalGateMiddleware('CA_AUDIT'), proAuditsRoutes);
+    app.use(`${prefix}/pro`, portalGateMiddleware('CA_AUDIT'), proFinanceTaxRoutes);
+    app.use(`${prefix}/pro`, portalGateMiddleware('CA_AUDIT'), proReportsRoutes);
+    app.use(`${prefix}/pro`, portalGateMiddleware('CA_AUDIT'), proFeesPortalRouter);
 
-  // BillMaster Quick Billing — Independent Lightweight GST Bill Generator
-  app.use('/api/v1/quick-billing', portalGateMiddleware('BILLNITI'), quickBillingAuthRoutes);
-  app.use('/api/v1/quick-billing', portalGateMiddleware('BILLNITI'), quickBillingBusinessRoutes);
-  app.use('/api/v1/quick-billing', portalGateMiddleware('BILLNITI'), quickBillingInvoicesRoutes);
+    // Independent Read-Only Client Portal
+    app.use(`${prefix}/client-portal`, portalGateMiddleware('CA_AUDIT'), clientPortalRouter);
 
-  // BillMaster Super Admin Control Center
-  app.use('/api/v1/super-admin', superAdminPublicAndAdsRoutes);
-  app.use('/api/v1/super-admin', superAdminAuthRoutes);
-  app.use('/api/v1/super-admin', superAdminDashboardRoutes);
-  app.use('/api/v1/super-admin', superAdminUsersAndDbRoutes);
-  app.use('/api/v1/super-admin', superAdminFilesAndOpsRoutes);
-  app.use('/api/v1/super-admin', superAdminRevenueOffersRoutes);
-  app.use('/api/v1/super-admin', superAdminDatabaseCrudRoutes);
-  app.use('/api/v1/super-admin', superAdminPlatformOps2Routes);
+    // BillMaster Quick Billing — Independent Lightweight GST Bill Generator
+    app.use(`${prefix}/quick-billing`, portalGateMiddleware('BILLNITI'), quickBillingAuthRoutes);
+    app.use(`${prefix}/quick-billing`, portalGateMiddleware('BILLNITI'), quickBillingBusinessRoutes);
+    app.use(`${prefix}/quick-billing`, portalGateMiddleware('BILLNITI'), quickBillingInvoicesRoutes);
+
+    // BillMaster Super Admin Control Center
+    app.use(`${prefix}/super-admin`, superAdminPublicAndAdsRoutes);
+    app.use(`${prefix}/super-admin`, superAdminAuthRoutes);
+    app.use(`${prefix}/super-admin`, superAdminDashboardRoutes);
+    app.use(`${prefix}/super-admin`, superAdminUsersAndDbRoutes);
+    app.use(`${prefix}/super-admin`, superAdminFilesAndOpsRoutes);
+    app.use(`${prefix}/super-admin`, superAdminRevenueOffersRoutes);
+    app.use(`${prefix}/super-admin`, superAdminDatabaseCrudRoutes);
+    app.use(`${prefix}/super-admin`, superAdminPlatformOps2Routes);
+  };
+
+  for (const prefix of ['/api/v1', '/api', '']) {
+    mountRoutes(prefix);
+  }
 
   app.get('/api/v1/docs.json', (_req, res) => res.json(openApiSpec));
   app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));

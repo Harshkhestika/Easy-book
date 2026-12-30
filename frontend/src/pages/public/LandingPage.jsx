@@ -17,8 +17,7 @@ import CTASection from '../../components/landing/CTASection.jsx';
 import Footer from '../../components/landing/Footer.jsx';
 import { DemoRequestModal, HelpDocsModal, LegalModal } from '../../components/landing/LandingModals.jsx';
 import PortalAdSlot from '../../components/PortalAdSlot.jsx';
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4002/api/v1';
+import { API_BASE } from '../../services/apiBase.js';
 
 export default function LandingPage() {
   const [demoOpen, setDemoOpen] = useState(false);

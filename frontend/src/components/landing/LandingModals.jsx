@@ -2,8 +2,7 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
 import { BookOpen, CheckCircle2, Shield, X } from 'lucide-react';
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4002/api/v1';
+import { API_BASE } from '../../services/apiBase.js';
 
 export function DemoRequestModal({ open, onClose }) {
   const [submitted, setSubmitted] = useState(false);
