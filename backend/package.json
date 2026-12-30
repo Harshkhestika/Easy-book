@@ -1,0 +1,49 @@
+{
+  "name": "easybooks-backend",
+  "version": "1.0.0",
+  "description": "EasyBooks Multi-Branch Business Management & GST Accounting Backend",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "node tests/integration.test.mjs && node tests/warehouse.test.mjs && node tests/inventory_accounting.test.mjs && node tests/thermal_receipt.test.mjs && node tests/enterprise_modules.test.mjs && node tests/hr_payroll.test.mjs && node tests/warehouse_manufacturing.test.mjs",
+    "test:warehouse": "node tests/warehouse.test.mjs",
+    "test:accounting": "node tests/inventory_accounting.test.mjs",
+    "test:thermal": "node tests/thermal_receipt.test.mjs",
+    "test:enterprise": "node tests/enterprise_modules.test.mjs",
+    "test:hr": "node tests/hr_payroll.test.mjs",
+    "test:manufacturing": "node tests/warehouse_manufacturing.test.mjs",
+    "test:pro": "node tests/pro_portal.test.mjs",
+    "test:quick-billing": "node tests/quick_billing.test.mjs",
+    "test:super-admin": "node tests/super_admin.test.mjs",
+    "seed:pro-demo": "node scripts/seed-professional-demo.js",
+    "seed:quick-billing": "node scripts/seed-quick-billing-demo.js",
+    "cleanup:pro-demo": "node scripts/cleanup-professional-demo.js",
+    "verify:pro-demo": "node scripts/verify-professional-demo.js",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:push": "prisma db push",
+    "prisma:seed": "node prisma/seed.js"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dayjs": "^1.11.13",
+    "decimal.js": "^10.4.3",
+    "dotenv": "^16.4.7",
+    "exceljs": "^4.4.0",
+    "express": "^4.21.1",
+    "express-rate-limit": "^7.4.1",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^1.4.5-lts.1",
+    "pdfkit": "^0.15.1",
+    "socket.io": "^4.8.1",
+    "swagger-ui-express": "^5.0.1",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "prisma": "^5.22.0"
+  }
+}

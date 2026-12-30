@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: easybooks_platform_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: easybooks
+      POSTGRES_PASSWORD: easybooks_dev_password
+      POSTGRES_DB: easybooks_platform
+    ports:
+      - "5432:5432"
+    volumes:
+      - easybooks_platform_pgdata:/var/lib/postgresql/data
+      - ./backend/prisma/sql/triggers.sql:/docker-entrypoint-initdb.d/99_triggers.sql:ro
+
+volumes:
+  easybooks_platform_pgdata:
