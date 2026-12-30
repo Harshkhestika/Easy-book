@@ -171,7 +171,7 @@ const SYSTEM_PERMISSIONS = [
   { key: 'manufacturing.settings', module: 'manufacturing', description: 'Configure company manufacturing & costing policies' }
 ];
 
-async function seedSystemCatalogue() {
+export async function seedSystemCatalogue() {
   for (const perm of SYSTEM_PERMISSIONS) {
     await prisma.permission.upsert({
       where: { key: perm.key },
@@ -183,9 +183,11 @@ async function seedSystemCatalogue() {
   console.log(`Seeded ${SYSTEM_PERMISSIONS.length} system RBAC permission definitions.`);
 }
 
-seedSystemCatalogue()
-  .catch((err) => {
-    console.error('Seed failed:', err);
-    process.exit(1);
-  })
-  .finally(() => prisma.$disconnect());
+if (import.meta.url === `file://${process.argv[1]}`) {
+  seedSystemCatalogue()
+    .catch((err) => {
+      console.error('Seed failed:', err);
+      process.exit(1);
+    })
+    .finally(() => prisma.$disconnect());
+}

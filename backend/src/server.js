@@ -1,11 +1,13 @@
 import http from 'http';
 import { env } from './config/env.js';
 import { checkPostgresHealth, prisma } from './config/prisma.js';
+import { ensureDatabaseBootstrap } from './config/bootstrapDb.js';
 import { createApp } from './app.js';
 import { initSocketServer } from './sockets/index.js';
 
 async function bootstrap() {
   await checkPostgresHealth();
+  await ensureDatabaseBootstrap();
   const app = createApp();
   const server = http.createServer(app);
   initSocketServer(server);

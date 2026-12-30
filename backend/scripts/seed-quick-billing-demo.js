@@ -5,7 +5,7 @@ import { computePaymentAndInvoiceStatus, computeQuickBillingInvoice, resolveFina
 const DEMO_EMAIL = 'quickbilling.demo@easybooks.demo';
 const DEMO_PW = process.env.DEMO_PORTAL_PASSWORD || 'Demo@12345';
 
-async function seedDemo() {
+export async function seedQuickBillingDemo({ disconnectOnFinish = false } = {}) {
   console.log('=== Seeding EasyBooks Quick Billing Demo Environment ===');
   const passwordHash = await bcrypt.hash(DEMO_PW, 10);
 
@@ -227,10 +227,14 @@ async function seedDemo() {
 
   console.log(`Seeded Quick Billing demo user: ${DEMO_EMAIL} / ${DEMO_PW}`);
   console.log('Businesses: Sharma Electronics (Punjab Regular GST), Gupta Traders (Delhi Regular GST), Verma Services (Unregistered)');
-  await prisma.$disconnect();
+  if (disconnectOnFinish) {
+    await prisma.$disconnect();
+  }
 }
 
-seedDemo().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+if (import.meta.url === `file://${process.argv[1]}`) {
+  seedQuickBillingDemo({ disconnectOnFinish: true }).catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
+}

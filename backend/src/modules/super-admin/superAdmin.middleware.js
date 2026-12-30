@@ -388,11 +388,19 @@ export function portalGateMiddleware(portalKey) {
     try {
       const now = Date.now();
       if (!portalCache || now - portalCacheAt > 5000) {
-        const list = await prisma.platformPortal.findMany({
-          select: { key: true, name: true, isEnabled: true, allowRegistration: true, allowLogin: true, maintenanceMode: true, maintenanceMessage: true }
-        });
-        portalCache = Object.fromEntries(list.map((p) => [p.key, p]));
-        portalCacheAt = now;
+        try {
+          const list = await prisma.platformPortal.findMany({
+            select: { key: true, name: true, isEnabled: true, allowRegistration: true, allowLogin: true, maintenanceMode: true, maintenanceMessage: true }
+          });
+          portalCache = Object.fromEntries(list.map((p) => [p.key, p]));
+          portalCacheAt = now;
+        } catch (gateErr) {
+          if (gateErr?.code === 'P2021') {
+            console.warn('[PortalGate] PlatformPortal table not initialized yet; bypassing gate safely.');
+            return next();
+          }
+          throw gateErr;
+        }
       }
       const p = portalCache[portalKey];
       if (p && p.isEnabled === false) {

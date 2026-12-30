@@ -4,8 +4,10 @@
   "description": "EasyBooks Multi-Branch Business Management & GST Accounting Backend",
   "type": "module",
   "scripts": {
+    "postinstall": "prisma generate",
+    "build": "prisma generate && prisma db push",
     "dev": "node --watch src/server.js",
-    "start": "node src/server.js",
+    "start": "prisma db push --skip-generate && node src/server.js",
     "test": "node tests/integration.test.mjs && node tests/warehouse.test.mjs && node tests/inventory_accounting.test.mjs && node tests/thermal_receipt.test.mjs && node tests/enterprise_modules.test.mjs && node tests/hr_payroll.test.mjs && node tests/warehouse_manufacturing.test.mjs",
     "test:warehouse": "node tests/warehouse.test.mjs",
     "test:accounting": "node tests/inventory_accounting.test.mjs",
